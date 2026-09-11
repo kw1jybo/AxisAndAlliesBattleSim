@@ -40,33 +40,7 @@ cargo clippy      # lints
 - Battles are fought **to the death** — no retreat, no AA guns, no amphibious
   assault, no tech, no submarines/air-vs-sub rules.
 
-These omissions, plus the items below, are the backlog. Each is a self-contained
-next exercise.
-
-## Backlog
-
-- **Take at all cost** — an option that, if the attacker would otherwise win,
-  constrains attacker casualties so at least one unit capable of *occupying*
-  territory survives (Infantry / Artillery / Tank — not Fighter / Bomber, which
-  can never capture a territory alone). Today `Force::take_casualties` always
-  removes the globally cheapest unit first, via `UnitKind`'s derived `Ord`,
-  with no notion of "can this unit occupy ground." Likely needs:
-  - a way to ask a `UnitKind` whether it can occupy (e.g. `can_occupy(self) -> bool`,
-    or split units into a land/air/sea `Category`)
-  - a casualty rule that stops being pure "cheapest first": it must check
-    whether removing the next-cheapest unit would leave zero occupiers on a
-    battle the attacker is otherwise about to win, and if so remove the next
-    cheapest *non-critical* unit instead
-  - a flag threading through from the CLI down to `resolve_battle` (e.g. an
-    `attacker_must_occupy: bool`, or a small `CombatRules` struct) — this only
-    ever changes attacker-side behavior
-  - tests: an all-air attacker force should still end up with zero occupiers
-    regardless of the flag (nothing to protect); a mixed force should never
-    drop to zero occupiers *with* the flag on, and should behave exactly as
-    today with it off
-- Retreat rule — attacker may withdraw after N rounds instead of fighting to the death.
-- Configurable casualty order — let the caller supply a priority list instead of the derived `Ord`.
-- Sea combat — submarines (surprise strike, can't hit/be hit by air), battleships (2 hits), etc.
+These omissions are the backlog — tracked as GitHub issues, not here.
 
 ## Layout
 
