@@ -1,3 +1,5 @@
+@../.claude/rules/rust.md
+
 ## Mutation Testing Branch Isolation
 
 **This rule applies with NO EXCEPTIONS.**
