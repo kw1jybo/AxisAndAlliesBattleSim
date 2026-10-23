@@ -77,7 +77,7 @@ enum Side {
 
 /// A side's roster, stored as a flat list of individual units kept sorted in
 /// casualty order (cheapest first) so removing losses is just a front truncation.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Force {
     units: Vec<UnitKind>,
 }
@@ -148,7 +148,7 @@ pub enum BattleOutcome {
     MutualAnnihilation,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BattleResult {
     pub outcome: BattleOutcome,
     pub rounds: u32,
@@ -204,6 +204,8 @@ mod tests {
         let result = resolve_battle(attacker, Force::new(), &mut fastrand::Rng::with_seed(1));
         assert_eq!(result.outcome, BattleOutcome::AttackerWins);
         assert_eq!(result.rounds, 0);
+        assert_eq!(result.attacker_survivors.count(UnitKind::Tank), 3);
+        assert!(result.defender_survivors.is_empty());
     }
 
     #[test]
@@ -223,8 +225,7 @@ mod tests {
         let r1 = resolve_battle(a1, d1, &mut fastrand::Rng::with_seed(42));
         let r2 = resolve_battle(a2, d2, &mut fastrand::Rng::with_seed(42));
 
-        assert_eq!(r1.outcome, r2.outcome);
-        assert_eq!(r1.rounds, r2.rounds);
+        assert_eq!(r1, r2);
     }
 
     #[test]
@@ -239,5 +240,13 @@ mod tests {
         assert_eq!(force.count(UnitKind::Infantry), 0);
         assert_eq!(force.count(UnitKind::Tank), 1);
         assert_eq!(force.count(UnitKind::Fighter), 1);
+    }
+
+    #[test]
+    fn casualties_exceeding_force_size_remove_all() {
+        let mut force = Force::new();
+        force.add(UnitKind::Infantry, 3);
+        force.take_casualties(5);
+        assert!(force.is_empty());
     }
 }

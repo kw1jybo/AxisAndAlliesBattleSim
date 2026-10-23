@@ -1,0 +1,1 @@
+../../../.claude/lang/rust.md
