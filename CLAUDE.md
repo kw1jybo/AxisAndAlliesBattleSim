@@ -1,4 +1,4 @@
-@../.claude/rules/rust.md
+@../.claude/lang/rust.md
 
 ## Mutation Testing Branch Isolation
 
