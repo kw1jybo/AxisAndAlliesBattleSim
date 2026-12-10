@@ -70,9 +70,36 @@ pub const ALL_KINDS: [UnitKind; 5] = [
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Side {
+pub enum Side {
     Attacker,
     Defender,
+}
+
+fn count_kind(units: &[UnitKind], kind: UnitKind) -> usize {
+    units.iter().filter(|&&u| u == kind).count()
+}
+
+/// The d6 value each unit must roll at or under to score a hit this round.
+///
+/// Attacker infantry are boosted to attack value 2 while supporting artillery
+/// is available (one boost per artillery piece). Shared by the Monte Carlo
+/// roller and the exact solver so the rules live in one place.
+pub fn hit_targets(units: &[UnitKind], side: Side) -> impl Iterator<Item = u8> + '_ {
+    let mut boosts_left = match side {
+        Side::Attacker => {
+            count_kind(units, UnitKind::Artillery).min(count_kind(units, UnitKind::Infantry))
+        }
+        Side::Defender => 0,
+    };
+
+    units.iter().map(move |&unit| match (side, unit) {
+        (Side::Attacker, UnitKind::Infantry) if boosts_left > 0 => {
+            boosts_left -= 1;
+            2
+        }
+        (Side::Attacker, _) => unit.attack(),
+        (Side::Defender, _) => unit.defense(),
+    })
 }
 
 /// A side's roster, stored as a flat list of individual units kept sorted in
@@ -97,7 +124,12 @@ impl Force {
     }
 
     pub fn count(&self, kind: UnitKind) -> usize {
-        self.units.iter().filter(|&&u| u == kind).count()
+        count_kind(&self.units, kind)
+    }
+
+    /// Units in casualty order (cheapest first).
+    pub fn units(&self) -> &[UnitKind] {
+        &self.units
     }
 
     /// Total IPC value still on the board.
@@ -106,32 +138,11 @@ impl Force {
     }
 
     /// Roll every unit once; return the number of hits scored this round.
-    ///
-    /// Attacker infantry are boosted to attack value 2 while supporting
-    /// artillery is available (one boost per artillery piece).
     fn roll_hits(&self, side: Side, rng: &mut fastrand::Rng) -> u32 {
-        let mut boosts_left = match side {
-            Side::Attacker => self
-                .count(UnitKind::Artillery)
-                .min(self.count(UnitKind::Infantry)),
-            Side::Defender => 0,
-        };
-
-        let mut hits = 0;
-        for &unit in &self.units {
-            let target = match (side, unit) {
-                (Side::Attacker, UnitKind::Infantry) if boosts_left > 0 => {
-                    boosts_left -= 1;
-                    2
-                }
-                (Side::Attacker, _) => unit.attack(),
-                (Side::Defender, _) => unit.defense(),
-            };
-            if rng.u8(1..=6) <= target {
-                hits += 1;
-            }
-        }
-        hits
+        let hits = hit_targets(&self.units, side)
+            .filter(|&target| rng.u8(1..=6) <= target)
+            .count();
+        hits as u32
     }
 
     /// Remove `hits` casualties from the front of the roster (cheapest first).
